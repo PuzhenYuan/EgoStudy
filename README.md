@@ -6,4 +6,4 @@
 
 ## TODO
 
-pretrain code is comming soon
+Processing and pretraining code is comming soon.
