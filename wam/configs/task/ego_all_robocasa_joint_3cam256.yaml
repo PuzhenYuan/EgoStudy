@@ -1,10 +1,10 @@
 # @package _global_
 defaults:
-  - override /data: ego_all_eradh_robocasa_joint_3cam256
+  - override /data: ego_all_robocasa_joint_3cam256
   - override /model: wan21
   - _self_
 
-run_group: ego_${data.ego_scale_tag}_eradh_robocasa_joint_3cam256_1e-4
+run_group: ego_${data.ego_scale_tag}_robocasa_joint_3cam256
 batch_size: 3
 num_workers: 4
 model:

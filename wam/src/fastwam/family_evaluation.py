@@ -1,10 +1,9 @@
-"""Masked physical-unit evaluation for the new seven-family tasks only.
+"""Evaluate masked action errors in physical units across the selected data families.
 
 All ranks share fixed episode selection, shard work without duplication, and
 reduce sums AND valid-dimension counts (never averages of unequal averages).
 """
 
-from preprocess.episodes import is_human
 import json
 import logging
 from pathlib import Path
@@ -17,17 +16,15 @@ import torch.distributed as dist
 from torch.utils.data import default_collate
 from tqdm import tqdm
 
+from preprocess.episodes import AUTO_ROBOT_SHARES, family_domain as domain
+
 from .datasets.lerobot.family_keypoint_dataset import stable_seed
 from .utils.video_io import save_mp4
 from .utils.video_metrics import pil_frames_to_video_tensor, video_psnr, video_ssim
 
 logger = logging.getLogger(__name__)
-DOMAINS = ("ego", "era_dh", "robocasa")
+DOMAINS = ("ego", *AUTO_ROBOT_SHARES)
 COMPONENTS = ("", "pos_", "rot_", "pose_", "finger_")
-
-
-def domain(family):
-    return "ego" if is_human(family) else ("era_dh" if family == "eradh" else family)
 
 
 def component_masks(action_dim=108):
@@ -181,7 +178,7 @@ def video_selection(dataset, step):
     """Draw the configured validation videos from the domains present in this mixture."""
     rng = np.random.default_rng(stable_seed(dataset.seed, step, "eval_videos"))
     result = []
-    for label, count in getattr(dataset, "eval_video_counts", [("era_dh", 2), ("robocasa", 2), ("ego", 6)]):
+    for label, count in getattr(dataset, "eval_video_counts", [("robocasa", 2), ("ego", 6)]):
         pool = [
             (si, ep) for si, ep in dataset.pools["val"] if domain(dataset.subsets[si]["family"]) == label
         ]

@@ -10,7 +10,7 @@ export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:T
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
 gpus="${GPUS:-8}"
 args=("batch_size=${BATCH_SIZE:-24}" "gradient_accumulation_steps=${GRADIENT_ACCUMULATION_STEPS:-1}"
-      "data.ego_fraction=${EGO_FRACTION:-1}" "data.scale_unit=${SCALE_UNIT:-duration}" "$@")
+      "data.ego_fraction=${EGO_FRACTION:-1.0}" "data.scale_unit=${SCALE_UNIT:-duration}" "$@")
 python -m vla.train --prepare-stats "${args[@]}"
 if [[ "$gpus" == 1 ]]; then
     exec python -m vla.train "${args[@]}"

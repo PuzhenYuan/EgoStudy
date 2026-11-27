@@ -4,7 +4,7 @@ defaults:
   - _self_
   - data: null
   - model: null
-  - task: ego_all_eradh_robocasa_joint_3cam256_1e-4
+  - task: ego_all_robocasa_joint_3cam256
   - override hydra/job_logging: stdout
 
 

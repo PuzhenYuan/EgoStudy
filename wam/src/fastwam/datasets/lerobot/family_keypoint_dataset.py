@@ -14,7 +14,13 @@ import torch
 import torchvision.transforms.functional as TF
 from tqdm import tqdm
 
-from preprocess.episodes import holdout_ids, is_human, prefix_size
+from preprocess.episodes import (
+    AUTO_ROBOT_SHARES,
+    family_domain,
+    holdout_ids,
+    is_human,
+    scaled_training_episodes,
+)
 
 from .episode_scale import scale_tag
 from .geometry import (
@@ -325,7 +331,7 @@ class FamilyKeypointDataset(torch.utils.data.Dataset):
             holdout_ids(s["root"], len(s["lengths"]), holdout_manifest, seed, self.val_set_proportion)
             for s in self.subsets
         ]
-        entries = []
+        train_subsets = []
         self.pools = {k: [] for k in ("train", "val", "denoise", "holdout")}
         self._tasks = {}
         for si, (s, ho) in enumerate(zip(self.subsets, held)):
@@ -334,17 +340,17 @@ class FamilyKeypointDataset(torch.utils.data.Dataset):
             np.random.default_rng(seed).shuffle(ids)
             cut = int(n * (1 - self.val_set_proportion))
             hs = set(ho)
-            train = np.asarray([i for i in ids[:cut] if i not in hs], dtype=np.int64)
-            if is_human(s["family"]):
-                train = train[train < prefix_size(s["lengths"], self.ego_fraction, scale_unit)]
+            eligible = np.asarray([i for i in ids[:cut] if i not in hs], dtype=np.int64)
+            train_subsets.append((s["family"], s["lengths"], eligible))
             val = np.asarray([i for i in ids[cut:] if i not in hs], dtype=np.int64)
             # Stable random subset of validation, independent of GPU count / scale.
             rng = np.random.default_rng(stable_seed(seed, str(s["root"]), "denoise"))
             dn = rng.choice(val, min(len(val), max(1, math.ceil(n * self.denoise_fraction))), replace=False)
-            for key, selected in [("train", train), ("val", val), ("denoise", dn), ("holdout", ho)]:
+            for key, selected in [("val", val), ("denoise", dn), ("holdout", ho)]:
                 self.pools[key].extend((si, int(i)) for i in sorted(selected))
-            selected = train if is_training_set else val
-            entries.extend((si, int(i)) for i in sorted(selected))
+        for si, ids in enumerate(scaled_training_episodes(train_subsets, self.ego_fraction, scale_unit)):
+            self.pools["train"].extend((si, int(ep)) for ep in sorted(ids))
+        entries = self.pools["train" if is_training_set else "val"]
         self.entries = np.asarray(entries, dtype=np.int64).reshape(-1, 2)
         if not len(entries):
             raise ValueError("No selected episodes")
@@ -404,7 +410,7 @@ class FamilyKeypointDataset(torch.utils.data.Dataset):
         }
         self.probabilities = dict(family_probabilities or {})
         if not self.probabilities:
-            self.probabilities = {k: v for k, v in [("eradh", 0.20), ("robocasa", 0.05)] if k in counts}
+            self.probabilities = {f: p for f, p in AUTO_ROBOT_SHARES.items() if f in counts}
             remaining = 1 - sum(self.probabilities.values())
             weights = {
                 f: math.sqrt(n)
@@ -555,7 +561,7 @@ class FamilyKeypointDataset(torch.utils.data.Dataset):
             camera_valid=geometry["camera_valid"],
             camera_intrinsics=intrinsics,
             dataset_name=family,
-            eval_domain="ego" if is_human(family) else ("era_dh" if family == "eradh" else family),
+            eval_domain=family_domain(family),
             episode_index=int(episode),
             subset_index=int(si),
             sampled_frame_indices=torch.tensor(timeline),

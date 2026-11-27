@@ -23,10 +23,10 @@ If you already have the checkpoint, set `WAN21_DIR` to its absolute path. [Wan2.
 
 ## Train
 
-Start joint training with the default `ego_all` configuration. On first launch, the script initializes the action expert from the Wan checkpoint and encodes the dataset captions before training starts.
+Start joint training with the `ego_all_robocasa_joint_3cam256` configuration. Set `EGO_FRACTION` to the target share of human video duration. Use `1.0` for all available training data, `0.3` for 30%, or `0.01` for 1%. The loader keeps whole episodes, with at least one eligible training episode per human data source.
 
 ```bash
-bash wam/train.sh
+EGO_FRACTION=1.0 bash wam/train.sh
 ```
 
-Training writes checkpoints under `runs/wam/`. [Training configuration](configs/task/ego_all_eradh_robocasa_joint_3cam256_1e-4.yaml)
+On first launch, the script initializes the action expert from the Wan checkpoint and encodes the dataset captions. Training writes checkpoints under `runs/wam/`. [Training configuration](configs/task/ego_all_robocasa_joint_3cam256.yaml)

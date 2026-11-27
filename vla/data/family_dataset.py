@@ -11,7 +11,13 @@ import numpy as np
 import pyarrow.parquet as pq
 from torch.utils.data import Dataset, Sampler
 
-from preprocess.episodes import holdout_ids, is_human, prefix_size
+from preprocess.episodes import (
+    AUTO_ROBOT_SHARES,
+    family_domain,
+    holdout_ids,
+    is_human,
+    scaled_training_episodes,
+)
 
 from .family_geometry import masked_geometry
 from .reader import Catalog, sampling_mode
@@ -23,10 +29,6 @@ SPLITS = ("train", "val", "denoise", "holdout")
 def stable_seed(*values):
     digest = hashlib.sha256(":".join(str(v) for v in values).encode()).digest()
     return int.from_bytes(digest[:8], byteorder="little")
-
-
-def family_domain(family):
-    return "ego" if is_human(family) else {"eradh": "era_dh", "robocasa": "robocasa"}[family]
 
 
 def sample_timeline(length, horizon, mode, rng, start=None, stride=1):
@@ -105,6 +107,7 @@ class FamilyCatalog(Catalog):
             )
         self.roots, self.families, self.info, self.episodes, self.labels = [], [], [], [], []
         self.splits = {split: [] for split in SPLITS}
+        train_subsets = []
         for family, directory in cfg.data.family_roots.items():
             root = Path(directory).expanduser().resolve()
             roots = (
@@ -136,30 +139,29 @@ class FamilyCatalog(Catalog):
                 self.info.append(info)
                 self.episodes.append(lengths)
                 held = holdout_ids(root, n, cfg.data.train.holdout_manifest, self.seed, self.val_fraction)
-                stop = prefix_size(lengths, self.ego_fraction, self.scale_unit) if is_human(family) else n
                 order = np.random.default_rng(self.seed).permutation(n)
                 cut = int(n * (1 - self.val_fraction))
-                train = [int(ep) for ep in order[:cut] if ep not in held and ep < stop]
+                eligible = np.asarray([ep for ep in order[:cut] if ep not in held], dtype=np.int64)
+                train_subsets.append((family, lengths, eligible))
                 val = np.asarray([ep for ep in order[cut:] if ep not in held], np.int64)
                 rng = np.random.default_rng(stable_seed(self.seed, str(root), "denoise"))
                 denoise = rng.choice(
                     val, min(len(val), max(1, math.ceil(n * self.denoise_fraction))), replace=False
                 )
                 for split, selected in (
-                    ("train", train),
                     ("val", val),
                     ("denoise", denoise),
                     ("holdout", held),
                 ):
                     self.splits[split].extend((si, int(ep), int(lengths[ep])) for ep in sorted(selected))
+        for si, ids in enumerate(scaled_training_episodes(train_subsets, self.ego_fraction, self.scale_unit)):
+            self.splits["train"].extend((si, int(ep), int(self.episodes[si][ep])) for ep in sorted(ids))
         self.counts = Counter(self.families[si] for si, _, _ in self.splits["train"])
         if set(self.counts) != set(self.families):
             raise ValueError("Every requested family needs at least one training episode")
         self.probabilities = dict(cfg.data.family_probabilities or {})
         if not self.probabilities:
-            self.probabilities = {
-                f: p for f, p in (("eradh", 0.20), ("robocasa", 0.05)) if f in self.counts
-            }
+            self.probabilities = {f: p for f, p in AUTO_ROBOT_SHARES.items() if f in self.counts}
             mass = self.counts
             if self.scale_unit == "duration":
                 mass = Counter()

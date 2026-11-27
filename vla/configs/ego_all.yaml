@@ -1,4 +1,4 @@
-task: ego_all_eradh_robocasa_joint_3cam256_1e-4
+task: ego_all_robocasa_joint_3cam256
 seed: 42
 num_workers: 4
 learning_rate: 0.0001

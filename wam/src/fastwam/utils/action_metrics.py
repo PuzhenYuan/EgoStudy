@@ -1,4 +1,4 @@
-"""Component-wise errors for denormalized EgoDex/ERA-DH 108D actions."""
+"""Component-wise errors for denormalized 108D hand actions."""
 
 import torch
 

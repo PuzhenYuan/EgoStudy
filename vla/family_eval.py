@@ -1,4 +1,4 @@
-"""Masked physical-unit metrics for ego, ERA-DH, RoboCasa and holdout EgoDex."""
+"""Masked physical-unit action metrics for the training mixture and holdout episodes."""
 
 import time
 import traceback
@@ -11,11 +11,12 @@ import torch
 import torch.distributed as dist
 from tqdm import tqdm
 
+from preprocess.episodes import AUTO_ROBOT_SHARES
 from vla.data.family_dataset import FamilyDataset, stable_seed
 from vla.data.family_stats import atomic_json
 from .evaluation_utils import predict_both, save_video
 
-DOMAINS = ("ego", "era_dh", "robocasa")
+DOMAINS = ("ego", *AUTO_ROBOT_SHARES)
 COMPONENTS = {
     "": np.arange(108),
     "pos_": np.r_[0:3, 54:57],
@@ -110,7 +111,7 @@ def evaluation_counts(dataset):
 def video_selection(dataset, step):
     rng = np.random.default_rng(stable_seed(dataset.cfg.seed, step, "eval_videos"))
     chosen = []
-    for label in ("era_dh", "robocasa", "ego"):
+    for label in (*AUTO_ROBOT_SHARES, "ego"):
         if label not in dataset.domain_records:
             continue
         count = int(dataset.cfg.eval_video_counts.get(label, 0))

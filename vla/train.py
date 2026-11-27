@@ -27,7 +27,7 @@ from .model.policy import Qwen_GR00T
 from .run_paths import append_name_suffix, create_run_identity
 
 ROOT = Path(__file__).resolve().parent
-TASK = "ego_all_eradh_robocasa_joint_3cam256_1e-4"
+TASK = "ego_all_robocasa_joint_3cam256"
 
 
 def load_config(argv=None):

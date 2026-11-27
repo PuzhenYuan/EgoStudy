@@ -41,7 +41,7 @@ mkdir -p "$(dirname "$ACTION_INIT")"
 run_dir="${OUTPUT_DIR:-$PWD/../runs/wam/$(date -u +%Y%m%dT%H%M%S)-$$}"
 args=("model=$backbone" "batch_size=${BATCH_SIZE:-3}"
       "gradient_accumulation_steps=${GRADIENT_ACCUMULATION_STEPS:-8}" "output_dir=$run_dir"
-      "data.ego_fraction=${EGO_FRACTION:-1}" "data.scale_unit=${SCALE_UNIT:-duration}" "$@")
+      "data.ego_fraction=${EGO_FRACTION:-1.0}" "data.scale_unit=${SCALE_UNIT:-duration}" "$@")
 python scripts/precompute_text_embeds.py "${args[@]}" ++overwrite=false
 python scripts/prepare_stats.py "${args[@]}"
 exec python scripts/launch.py --gpus "${GPUS:-8}" --zero-stage "${ZERO_STAGE:-1}" "${args[@]}"

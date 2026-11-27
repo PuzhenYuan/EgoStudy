@@ -5,9 +5,16 @@ from pathlib import Path
 
 import numpy as np
 
+# Used when a training configuration requests automatic mixture weights.
+AUTO_ROBOT_SHARES = {"robocasa": 0.05}
+
 
 def is_human(family):
-    return family not in {"eradh", "robocasa"}
+    return family not in AUTO_ROBOT_SHARES
+
+
+def family_domain(family):
+    return "ego" if is_human(family) else family
 
 
 def prefix_size(lengths, fraction, unit="duration"):
@@ -21,6 +28,40 @@ def prefix_size(lengths, fraction, unit="duration"):
     cumulative = np.cumsum(lengths, dtype=np.int64)
     # Each subset has one FPS, which cancels when taking a time fraction.
     return int(np.searchsorted(cumulative, fraction * cumulative[-1], side="left")) + 1
+
+
+def scaled_training_episodes(subsets, fraction, unit):
+    """Select training IDs for each (family, episode lengths, eligible IDs) subset."""
+    selected = []
+    present = set()
+    fallback = {}
+    for index, (family, lengths, eligible) in enumerate(subsets):
+        ids = eligible
+        if is_human(family):
+            stop = prefix_size(lengths, fraction, unit)
+            if stop < len(lengths):
+                ids = eligible[eligible < stop]
+            if len(ids):
+                present.add(family)
+            elif len(eligible):
+                first = int(eligible.min())
+                # This episode enters the normal prefix as soon as the fraction
+                # exceeds the share preceding it in its own subset.
+                if unit == "duration":
+                    before = lengths[:first].sum() / lengths.sum()
+                else:
+                    before = first / len(lengths)
+                candidate = (before, index, first)
+                if family not in fallback or candidate < fallback[family]:
+                    fallback[family] = candidate
+        selected.append(ids)
+
+    # For a family with only held-out frames in its prefixes, choose the episode
+    # that enters first as the fraction grows. This keeps smaller scales nested.
+    for family, (_, index, episode) in fallback.items():
+        if family not in present:
+            selected[index] = np.array([episode], dtype=np.int64)
+    return selected
 
 
 def holdout_ids(directory, count, manifest, seed, val_fraction):

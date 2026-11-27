@@ -10,7 +10,7 @@ EgoStudy studies how the scale and diversity of first-person human demonstration
 
 | Directory | Contents | Start here |
 | --- | --- | --- |
-| [preprocess](preprocess/) | Convert raw demonstrations to calibrated, captioned, 20 Hz LeRobot episodes. | [Download data and convert a task](preprocess/README.md) |
+| [preprocess](preprocess/) | Convert raw demonstrations to calibrated, captioned, 20 Hz LeRobot episodes. | [Install, download data, split and caption episodes](preprocess/README.md) |
 | [vla](vla/) | Pretrain a Qwen3-VL model with a flow-matching action head. | [Install, download weights and train](vla/README.md) |
 | [wam](wam/) | Pretrain a Wan image-to-video model jointly on future video and actions. | [Install, download weights and train](wam/README.md) |
 
@@ -26,7 +26,7 @@ EgoStudy/
 
 Please start with the converters, then follow either training guide. The two trainers use the same episode layout, evaluation splits and normalization statistics. The example includes two data sources. The paper's full mixture also includes additional egocentric sources and real robot demonstrations.
 
-Some of the datasets used in our study are difficult to redistribute, so this release includes our main training code and the preprocessing scripts for EgoDex and RoboCasa. To see clearer human-to-robot transfer effects or reproduce results reported in other papers, use a similar pipeline to prepare additional datasets with hand pose annotations across a range of tasks and scenes. (Data diversity really matters!) [Adding a dataset](preprocess/README.md#adding-a-dataset)
+Some of the datasets used in our study are difficult to redistribute, so this release includes our main training code and the preprocessing scripts for EgoDex and RoboCasa. To see clearer human-to-robot transfer effects or reproduce results reported in other papers, use a similar pipeline to prepare additional datasets with hand pose annotations across a range of tasks and scenes. (Data diversity and alignment really matters!) [Adding a dataset](preprocess/README.md#adding-a-dataset)
 
 ## Acknowledgement
 
