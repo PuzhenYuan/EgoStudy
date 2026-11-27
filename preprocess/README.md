@@ -12,7 +12,7 @@ export RAW_DIR="$PWD/raw"
 mkdir -p "$RAW_DIR"
 ```
 
-Choose a vision-language service and export its key in the current shell. The annotator sends timestamped images, asks for the action and main-camera motion, and caches validated responses in `dataset/.captions/`.
+Choose a vision-language service and export its key in the current shell. On compute nodes with managed outbound access, set the site-provided `HTTPS_PROXY` before launching the converter. The annotator sends timestamped images, asks for the action and main-camera motion, and caches validated responses in `dataset/.captions/`.
 
 For EasyRouter, use the Chat Completions endpoint and a vision-enabled model available to your account. The default model for this provider is `gemini-3-flash-preview`. [EasyRouter quick start](https://docs.easyrouter.io/zh/docs/guide/quick-start) · [Chat Completions API](https://docs.easyrouter.io/zh/docs/api/ai-model/chat/openai/createchatcompletion)
 

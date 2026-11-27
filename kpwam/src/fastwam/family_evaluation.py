@@ -178,7 +178,7 @@ def render_sample(model, dataset, sample, prediction, path):
 
 
 def video_selection(dataset, step):
-    """Global domain quotas, independent of ranks (cotrain 10; posttrain 2)."""
+    """Draw the configured validation videos from the domains present in this mixture."""
     rng = np.random.default_rng(stable_seed(dataset.seed, step, "eval_videos"))
     result = []
     for label, count in getattr(dataset, "eval_video_counts", [("era_dh", 2), ("robocasa", 2), ("ego", 6)]):
@@ -186,18 +186,14 @@ def video_selection(dataset, step):
             (si, ep) for si, ep in dataset.pools["val"] if domain(dataset.subsets[si]["family"]) == label
         ]
         if not pool:
-            raise ValueError(f"No validation episodes for visualization domain {label}")
+            continue
         result.extend(pool[i] for i in rng.choice(len(pool), count, replace=len(pool) < count))
     return result
 
 
 @torch.no_grad()
 def evaluate_family(trainer, holdout=False, limit=None):
-    """Optional ordinary-val denoising; holdout always enumerates its full pool.
-
-    limit is only a benchmark hook. Old configs without the switch keep their
-    previous behavior; the current seven-family cotrain task defaults to off.
-    """
+    """Run single-forward validation or denoise the held-out trajectories across ranks."""
     dataset = trainer.val_dataset
     model = trainer.accelerator.unwrap_model(trainer.model)
     was_training = model.dit.training
@@ -208,9 +204,11 @@ def evaluate_family(trainer, holdout=False, limit=None):
     run_denoise = holdout or bool(getattr(trainer, "cfg", {}).get("eval_denoise_validation", True))
     # EgoDex remains part of the aggregate ego group. The additional holdout
     # view reuses the same predictions, without changing sampling or inference.
-    domains = tuple(getattr(dataset, "evaluation_domains", DOMAINS))
+    families = {subset["family"] for subset in dataset.subsets}
+    present = {domain(family) for family in families}
+    domains = tuple(label for label in getattr(dataset, "evaluation_domains", DOMAINS) if label in present)
     errors = ActionErrors(
-        (*domains, "egodex") if holdout and "ego" in domains else domains,
+        (*domains, "egodex") if holdout and "egodex" in families and "ego" in domains else domains,
         action_dim=getattr(dataset, "action_output_dim", 108),
     )
     forward = torch.zeros(len(domains), 4, dtype=torch.float64)  # total,video,action,count

@@ -10,7 +10,15 @@ export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:T
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
 backbone="${BACKBONE:-wan21}"
 case "$backbone" in
-    wan21) init=ActionDiT_linear_interp_Wan21_alphascale_512hdim.pt ;;
+    wan21)
+        init=ActionDiT_linear_interp_Wan21_alphascale_512hdim.pt
+        # Large ZeRO model broadcasts must finish before optimizer buffers are repartitioned.
+        export TORCH_NCCL_BLOCKING_WAIT="${TORCH_NCCL_BLOCKING_WAIT:-1}"
+        export NCCL_NET="${NCCL_NET:-Socket}"
+        if [[ "$NCCL_NET" == Socket ]]; then
+            export NCCL_IB_DISABLE="${NCCL_IB_DISABLE:-1}"
+        fi
+        ;;
     wan22)
         init=ActionDiT_linear_interp_Wan22_alphascale_1024hdim.pt
         export DIFFSYNTH_MODEL_BASE_PATH="${DIFFSYNTH_MODEL_BASE_PATH:-$PWD/../weights}"
