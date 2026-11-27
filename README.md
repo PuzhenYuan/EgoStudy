@@ -11,7 +11,7 @@ EgoStudy studies how the scale and diversity of first-person human demonstration
 | Directory | Contents | Start here |
 | --- | --- | --- |
 | [preprocess](preprocess/) | Convert raw demonstrations to calibrated, captioned, 20 Hz LeRobot episodes. | [Download data and convert a task](preprocess/README.md) |
-| [kpvla](kpvla/) | Pretrain a Qwen3-VL model with a GR00T-style flow-matching action head. | [Install, download weights and train](kpvla/README.md) |
+| [kpvla](kpvla/) | Pretrain a Qwen3-VL model with a flow-matching action head. | [Install, download weights and train](kpvla/README.md) |
 | [kpwam](kpwam/) | Pretrain a Wan image-to-video model jointly on future video and actions. | [Install, download weights and train](kpwam/README.md) |
 
 ```text
@@ -26,9 +26,9 @@ EgoStudy/
 
 Start with the converters, then follow either training guide. The two trainers use the same episode layout, evaluation splits and normalization statistics. The example includes two data sources. The paper's full mixture also includes additional egocentric sources and real robot demonstrations. [Adding a dataset](preprocess/README.md#adding-a-dataset)
 
-## License
+## Acknowledgement
 
-Original EgoStudy code is released under the MIT license. Adapted training components retain their upstream notices. [EgoStudy](LICENSE) · [StarVLA](kpvla/LICENSE) · [NVIDIA GR00T modules](kpvla/model/LICENSE-Apache-2.0) · [Fast-WAM](kpwam/LICENSE)
+We thank the [FastWAM](https://github.com/yuantianyuan01/FastWAM) and [starVLA](https://github.com/starVLA/starVLA) teams for open-sourcing their training code.
 
 ## Citation
 
