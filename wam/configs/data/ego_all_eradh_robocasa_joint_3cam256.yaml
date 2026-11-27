@@ -35,9 +35,9 @@ train: &train
   stats_scope: ${data.stats_scope}
   stats_seed: ${data.stats_seed}
   action_stats_episode_fraction: 0.01
-  # Human families share the remaining mass in proportion to the square root
-  # of their eligible duration (or episode count when scale_unit=episodes).
-  family_probabilities: null
+  family_probabilities:
+    egodex: 0.75
+    robocasa: 0.25
   pretrained_norm_stats: null
   # Content-hashed captions + encoder ID: safely reuse existing all-EgoDex
   # embeddings and add new families without re-encoding identical prompts.
@@ -55,6 +55,7 @@ val:
   <<: *train
   is_training_set: false
   dataset_dirs: ${data.train.dataset_dirs}
+  family_probabilities: ${data.train.family_probabilities}
   num_frames: ${data.train.num_frames}
   global_sample_stride: ${data.train.global_sample_stride}
   uniform_random_sampling: ${data.train.uniform_random_sampling}
