@@ -12,7 +12,7 @@ export RAW_DIR="$PWD/raw"
 mkdir -p "$RAW_DIR"
 ```
 
-Both converters send timestamped frames to a vision API to describe the action and the motion of the main camera. Use an endpoint that accepts multimodal Chat Completions requests and a bearer API key. Enter its base URL, including any version path. If the service requires a model or deployment ID, include `?model=YOUR_MODEL_ID` in the base URL. The converter sends that ID in the request body.
+Both converters send ordered video frames to a vision API to describe the action and the motion of the main camera. Use an endpoint that accepts multimodal Chat Completions requests and a bearer API key. Enter its base URL, including any version path. If the service requires a model or deployment ID, include `?model=YOUR_MODEL_ID` in the base URL. The converter sends that ID in the request body.
 
 ```bash
 read -rp 'Caption API base URL: ' CAPTION_BASE_URL
@@ -68,7 +68,7 @@ python -m preprocess.robocasa "$RAW_DIR/gr1/HDF5/$TASK.hdf5" \
 
 The converter replays each demonstration in MuJoCo to recover wrist and fingertip poses and render the head and wrist camera views. It uses the scene embedded in the HDF5 file and the simulator assets installed above. If you need URDFs for another tool, download the GR1 descriptions and meshes from Fourier. [GR1 simulator model](https://github.com/ARISE-Initiative/robosuite/tree/51cc01785bab80ffeed20da15e67d7dd4140e76a/robosuite/models/assets/robots/gr1) · [Fourier GR1 URDF models](https://github.com/FFTAI/Wiki-GRx-Models)
 
-For tasks that end by closing a drawer, cabinet or microwave, the converter separates placement and closing and captions each clip. It writes the episodes to `dataset/robocasa_gr1_split_lerobot/`. To combine tasks, pass their HDF5 files to the converter in one invocation.
+For tasks that end by closing a drawer, cabinet or microwave, the converter separates placement and closing using the synchronized head and wrist views. It captions the actions visible in each clip and uses the head view to describe camera motion. It writes the episodes to `dataset/robocasa_gr1_split_lerobot/`. To combine tasks, pass their HDF5 files to the converter in one invocation.
 
 ## Adding a dataset
 

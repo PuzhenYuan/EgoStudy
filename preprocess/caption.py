@@ -1,4 +1,4 @@
-"""Visual annotation from ordered, timestamped frames using a multimodal language model."""
+"""Visual annotation from ordered video frames using a multimodal language model."""
 
 import base64
 import hashlib
@@ -83,7 +83,7 @@ class Annotator:
             raise ValueError("Expected text in the caption response")
         return answer
 
-    def infer(self, prompt, frames, fps, validate):
+    def infer(self, prompt, frames, fps, validate, *, include_frame_times=True):
         """Cache only validated results. Model, endpoint, prompt and images identify a request."""
         content = [{"type": "input_text", "text": prompt + " Return only a JSON object."}]
         # Four observations per second; cap long clips while retaining both endpoints.
@@ -93,12 +93,9 @@ class Annotator:
             buf = io.BytesIO()
             Image.fromarray(frames[i]).save(buf, format="JPEG", quality=80)
             image = base64.b64encode(buf.getvalue()).decode("ascii")
-            content.extend(
-                [
-                    {"type": "input_text", "text": f"Frame {i} at {i / fps:.3f} s"},
-                    {"type": "input_image", "image_url": "data:image/jpeg;base64," + image},
-                ]
-            )
+            if include_frame_times:
+                content.append({"type": "input_text", "text": f"Frame {i} at {i / fps:.3f} s"})
+            content.append({"type": "input_image", "image_url": "data:image/jpeg;base64," + image})
         digest = hashlib.sha256(json.dumps([self.endpoint, self.model, content]).encode()).hexdigest()
         target = self.cache / (digest + ".json")
         if target.exists():

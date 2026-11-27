@@ -1,7 +1,6 @@
 """Convert one or more official GR1 teleoperation HDF5 task files."""
 
 import argparse
-import json
 from pathlib import Path
 
 import h5py
@@ -22,67 +21,60 @@ CLOSE_TASKS = {
     "PnPWineToCabinetClose",
 }
 
+VIEW_LAYOUT = (
+    "The upper panel is the robot's head camera. The lower left and lower right panels "
+    "are synchronized views from its left and right wrists, respectively. "
+)
 
-def fixture_motion(model, states, task):
-    """Read fixture openness from the recorded MuJoCo joint, in metres or radians."""
-    names = {"Cabinet": "cabinet_tabletop", "Drawer": "drawer_tabletop", "Microwave": "microwave"}
-    prefix = next(value for name, value in names.items() if name in task)
-    joints = [i for i in range(model.njnt) if (model.joint(i).name or "").startswith(prefix)]
-    if not joints:
-        raise ValueError(f"No moving {prefix} joint found in the recorded scene")
-    curves = [np.abs(states[:, 1 + model.jnt_qposadr[j]]) for j in joints]
-    return max(curves, key=np.ptp)
+CAPTION_PROMPT = (
+    VIEW_LAYOUT
+    + "Describe only the manipulation visible in this clip, in chronological order. "
+    "Write one English action sentence beginning 'The robot'. Identify the acting hand "
+    "from the robot's perspective when clear. Mention the object's visible appearance, "
+    "where it starts and where it goes. Describe contact or release only if visible. "
+    "Judge opening or closing by how the moving part travels relative to its frame. "
+    "Use qualitative language for motion. "
+    + CAMERA_PROMPT
+    + ' Use only the upper panel for the camera sentence. Return {"action":"...","camera":"..."}.'
+)
+
+BOUNDARY_PROMPT = (
+    VIEW_LAYOUT
+    + "Find the transition from placing an object inside a fixture to closing the fixture. "
+    "Keep preparatory opening, placement and release together. Choose the moment just after "
+    "release when the hands withdraw or redirect toward closing, before the fixture is shut. "
+    "The images are evenly spaced in time. Estimate the transition as a fraction of the clip's "
+    'duration, from zero at the start to one at the end. Return {"cut_fraction": <number>}.'
+)
 
 
-def annotate(frames, task, instruction, annotator, openness):
+def caption_clip(frames, annotator):
+    return annotator.infer(
+        CAPTION_PROMPT,
+        frames,
+        FPS,
+        lambda answer: caption(answer, "The robot"),
+        include_frame_times=False,
+    )
+
+
+def annotate(frames, task, annotator):
     n = len(frames)
     segments = [(0, n, "full")]
     if task in CLOSE_TASKS:
-        reference = max(float(np.percentile(openness, 90)), 1e-8)
-        above_half = np.flatnonzero(openness >= 0.5 * reference)
-        hint = (
-            (
-                f"The fixture is still at least half open at frame {above_half[-1]}. "
-                "Use this as an upper guide for the release, checking all three views. "
-            )
-            if len(above_half)
-            else ""
-        )
-        prompt = (
-            f"Robot task: {task}. The upper panel is the head camera, the two lower panels are wrists. "
-            f"There are {n} frames. {hint}Locate the transition after the object is placed and released, "
-            "before the robot retracts or reaches for the door or drawer to close it. Preparatory opening "
-            'belongs to the first segment. Return {"cut": <first integer frame of the closing phase>}.'
-        )
+        if n < 2:
+            raise ValueError("Placement and closing each need at least one frame")
 
         def boundary(answer):
-            cut = answer["cut"]
-            if type(cut) is not int or not 0 < cut < n:
-                raise ValueError("Expected an interior pick/close boundary")
-            return cut
+            fraction = answer["cut_fraction"]
+            if type(fraction) not in (int, float) or not 0 < fraction < 1:
+                raise ValueError("Expected a cut fraction inside the clip")
+            return max(1, round(fraction * (n - 1)))
 
-        cut = annotator.infer(prompt, frames, FPS, boundary)
+        cut = annotator.infer(BOUNDARY_PROMPT, frames, FPS, boundary, include_frame_times=False)
         segments = [(0, cut, "pick"), (cut, n, "close")]
     for first, last, phase in segments:
-        phase_hint = ""
-        if phase == "pick":
-            phase_hint = "This stage ends with placing and releasing the object into the open fixture. "
-        elif phase == "close":
-            phase_hint = (
-                "The rigid object has already been placed inside the fixture. Describe the robotic "
-                "hand approaching and shutting the fixture, including any visible withdrawal. "
-                f"Measured fixture opening goes from {openness[first]:.3f} to {openness[last - 1]:.3f}. "
-            )
-        prompt = (
-            f"Watch this {phase} segment of a GR1 robot demonstration. The original instruction is "
-            f"{instruction!r}. {phase_hint}The upper panel is the head camera; the lower panels are the left and right "
-            "wrist views. Use only actions visible in this segment. Write one English sentence starting "
-            "'The robot' identifying the robotic hand, manipulated object, motion and outcome. "
-            + CAMERA_PROMPT
-            + ' Return {"action":"...","camera":"..."}.'
-        )
-        text = annotator.infer(prompt, frames[first:last], FPS, lambda a: caption(a, "The robot"))
-        yield first, last, phase, text
+        yield first, last, phase, caption_clip(frames[first:last], annotator)
 
 
 def convert_demo(group, task, source_name, writer, annotator, assets):
@@ -130,9 +122,7 @@ def convert_demo(group, task, source_name, writer, annotator, assets):
             "simulation_timestamp": states[:, 0].astype(np.float32),
         }
     )
-    instruction = json.loads(group.attrs["ep_meta"]).get("lang", task)
-    openness = fixture_motion(capture.m, states, task) if task in CLOSE_TASKS else None
-    for first, last, phase, text in annotate(panels, task, instruction, annotator, openness):
+    for first, last, phase, text in annotate(panels, task, annotator):
         writer.append(
             {k: v[first:last] for k, v in values.items()},
             {k: v[first:last] for k, v in views.items()},
