@@ -10,7 +10,7 @@ def is_human(family):
     return family not in {"eradh", "robocasa"}
 
 
-def prefix_size(lengths, fraction, unit="episodes"):
+def prefix_size(lengths, fraction, unit="duration"):
     """Keep a nested prefix of whole episodes. Duration can overshoot by one episode."""
     if not 0 < fraction <= 1 or unit not in {"episodes", "duration"}:
         raise ValueError("Use 0 < ego_fraction <= 1 and scale_unit=episodes or duration")

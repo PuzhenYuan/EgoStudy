@@ -207,7 +207,7 @@ class FamilyKeypointDataset(torch.utils.data.Dataset):
         num_frames=33,
         is_training_set=False,
         ego_fraction=1.0,
-        scale_unit="episodes",
+        scale_unit="duration",
         val_set_proportion=0.01,
         denoise_fraction=0.001,
         holdout_manifest=None,
@@ -382,8 +382,7 @@ class FamilyKeypointDataset(torch.utils.data.Dataset):
             family: {key: self._affine(stats[key]) for key in ("action", "state")}
             for family, stats in self.stats.items()
         }
-        # Episode indexed for every training mode: family -> uniform episode ->
-        # temporal sampler. Fixed-step chooses a random contiguous window inside it.
+        # Select a family, then an episode by duration or count, then a window within it.
         self.family_ranges = {}
         counts = {}
         for family in dict.fromkeys(s["family"] for s in self.subsets):

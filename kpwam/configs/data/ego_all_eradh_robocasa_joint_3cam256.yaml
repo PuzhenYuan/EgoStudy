@@ -6,7 +6,7 @@ shared_color: {brightness: 0.3, contrast: 0.4, saturation: 0.5, hue: 0.02, p: 1.
 # Normalization uses 1% of the full episode pool, including validation and holdout.
 stats_scope: all_episodes
 stats_seed: 42
-scale_unit: episodes
+scale_unit: duration
 family_roots:
   egodex: ${oc.env:DATASET_DIR,../dataset}/egodex_split_lerobot
   robocasa: ${oc.env:DATASET_DIR,../dataset}/robocasa_gr1_split_lerobot
@@ -35,7 +35,8 @@ train: &train
   stats_scope: ${data.stats_scope}
   stats_seed: ${data.stats_seed}
   action_stats_episode_fraction: 0.01
-  # Null = ERA .20, RoboCasa .05, ego .75 * sqrt(eligible family episodes).
+  # Human families share the remaining mass in proportion to the square root
+  # of their eligible duration (or episode count when scale_unit=episodes).
   family_probabilities: null
   pretrained_norm_stats: null
   # Content-hashed captions + encoder ID: safely reuse existing all-EgoDex

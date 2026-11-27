@@ -2,7 +2,7 @@ family_roots:
   egodex: ${oc.env:DATASET_DIR,../dataset}/egodex_split_lerobot
   robocasa: ${oc.env:DATASET_DIR,../dataset}/robocasa_gr1_split_lerobot
 ego_fraction: 1.0
-scale_unit: episodes
+scale_unit: duration
 family_probabilities: null
 stats_dir: ${oc.env:DATASET_DIR,../dataset}/.stats
 stats_cache_dir: ${oc.env:DATASET_DIR,../dataset}/.stats/bundles
