@@ -1,0 +1,72 @@
+ego_fraction: 1.0
+ego_scale_tag: ${egodex_scale_tag:${data.ego_fraction}}
+image_aug: true
+shared_color: {brightness: 0.3, contrast: 0.4, saturation: 0.5, hue: 0.02, p: 1.0}
+# Same full-pool normalizers as starVLA, shared across scale/train/val/holdout.
+# Normalization uses 1% of the full episode pool, including validation and holdout.
+stats_scope: all_episodes
+stats_seed: 42
+scale_unit: episodes
+family_roots:
+  egodex: ${oc.env:DATASET_DIR,../dataset}/egodex_split_lerobot
+  robocasa: ${oc.env:DATASET_DIR,../dataset}/robocasa_gr1_split_lerobot
+
+train: &train
+  _target_: fastwam.datasets.lerobot.family_keypoint_dataset.FamilyKeypointDataset
+  dataset_dirs: ${family_datasets:${data.family_roots}}
+  family_roots: ${data.family_roots}
+  ego_fraction: ${data.ego_fraction}
+  scale_unit: ${data.scale_unit}
+  is_training_set: true
+  num_frames: 33
+  global_sample_stride: 1
+  action_video_freq_ratio: 4
+  video_size: [256, 576]
+  uniform_random_sampling: false
+  uniform_start_sampling: false
+  uniform_temporal_sampling: true
+  state_dropout_prob: 0.0
+  seed: ${seed}
+  val_set_proportion: 0.01
+  # Select from val; count is 0.1% of each subset's full episode count.
+  denoise_fraction: 0.001
+  holdout_manifest: auto
+  stats_dir: ${oc.env:DATASET_DIR,../dataset}/.stats
+  stats_scope: ${data.stats_scope}
+  stats_seed: ${data.stats_seed}
+  action_stats_episode_fraction: 0.01
+  # Null = ERA .20, RoboCasa .05, ego .75 * sqrt(eligible family episodes).
+  family_probabilities: null
+  pretrained_norm_stats: null
+  # Content-hashed captions + encoder ID: safely reuse existing all-EgoDex
+  # embeddings and add new families without re-encoding identical prompts.
+  text_embedding_cache_dir: ${oc.env:DATASET_DIR,../dataset}/.text
+  text_embedding_encoder_id: ${oc.select:model.text_embedding_encoder_id,wan22ti2v5b}
+  context_len: 128
+  load_text_context: true
+  override_instruction: ${oc.select:override_instruction,null}
+  image_aug: ${data.image_aug}
+  shared_color: ${data.shared_color}
+  # Dimension interface used by both existing backbone configurations.
+  processor: {action_output_dim: 108, proprio_output_dim: 117}
+
+val:
+  <<: *train
+  is_training_set: false
+  dataset_dirs: ${data.train.dataset_dirs}
+  num_frames: ${data.train.num_frames}
+  global_sample_stride: ${data.train.global_sample_stride}
+  uniform_random_sampling: ${data.train.uniform_random_sampling}
+  uniform_start_sampling: ${data.train.uniform_start_sampling}
+  uniform_temporal_sampling: ${data.train.uniform_temporal_sampling}
+  val_set_proportion: ${data.train.val_set_proportion}
+  denoise_fraction: ${data.train.denoise_fraction}
+  holdout_manifest: ${data.train.holdout_manifest}
+  stats_dir: ${data.train.stats_dir}
+  stats_scope: ${data.train.stats_scope}
+  stats_seed: ${data.train.stats_seed}
+  action_stats_episode_fraction: ${data.train.action_stats_episode_fraction}
+  text_embedding_cache_dir: ${data.train.text_embedding_cache_dir}
+  load_text_context: ${data.train.load_text_context}
+  state_dropout_prob: 0.0
+  image_aug: false

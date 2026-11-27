@@ -1,0 +1,55 @@
+_target_: fastwam.models.wan21.fastwam_joint.create_fastwam_wan21_joint
+model_id: ${oc.env:WAN21_DIR,../weights/Wan2.1-I2V-14B-480P}
+tokenizer_model_id: ${oc.env:WAN21_DIR,../weights/Wan2.1-I2V-14B-480P}/google/umt5-xxl
+tokenizer_max_len: 128
+text_embedding_encoder_id: wan21i2v14b480p
+load_text_encoder: false
+proprio_dim: ${data.train.processor.proprio_output_dim}
+mot_checkpoint_mixed_attn: true
+detach_action_grad_to_video: false
+attention_backend: auto
+action_dit_pretrained_path: ${oc.env:ACTION_INIT,../weights/ActionDiT_linear_interp_Wan21_alphascale_512hdim.pt}
+skip_dit_load_from_pretrain: false
+
+video_dit_config:
+  model_type: i2v
+  patch_size: [1, 2, 2]
+  text_len: 512
+  in_dim: 36
+  hidden_dim: 5120
+  ffn_dim: 13824
+  freq_dim: 256
+  text_dim: 4096
+  out_dim: 16
+  num_heads: 40
+  attn_head_dim: 128
+  num_layers: 40
+  eps: 1.0e-6
+  qk_norm: true
+  cross_attn_norm: true
+  use_gradient_checkpointing: ${model.mot_checkpoint_mixed_attn}
+  video_attention_mask_mode: bidirectional
+
+action_dit_config:
+  action_dim: ${data.train.processor.action_output_dim}
+  hidden_dim: 512
+  ffn_dim: 2048
+  num_heads: 40
+  attn_head_dim: 128
+  num_layers: 40
+  text_dim: 4096
+  freq_dim: 256
+  eps: 1.0e-6
+  use_gradient_checkpointing: ${model.mot_checkpoint_mixed_attn}
+
+video_scheduler:
+  train_shift: 5.0
+  infer_shift: 3.0
+  num_train_timesteps: 1000
+action_scheduler:
+  train_shift: 5.0
+  infer_shift: 5.0
+  num_train_timesteps: 1000
+loss:
+  lambda_video: 1.0
+  lambda_action: 1.0

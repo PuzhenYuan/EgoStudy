@@ -1,0 +1,8 @@
+av>=16,<18
+h5py>=3.10,<4
+mujoco==3.2.6
+numpy>=1.26,<2
+openai>=2,<3
+pillow>=10
+pyarrow>=14
+scipy>=1.11,<1.16

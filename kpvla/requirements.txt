@@ -1,0 +1,12 @@
+accelerate==1.5.2
+av==16.1.0
+deepspeed==0.16.9
+diffusers==0.38.0
+einops>=0.8,<0.9
+numpy==1.26.4
+omegaconf==2.3.0
+pillow>=10
+pyarrow==14.0.1
+transformers==4.57.1
+tqdm>=4.66
+wandb>=0.19

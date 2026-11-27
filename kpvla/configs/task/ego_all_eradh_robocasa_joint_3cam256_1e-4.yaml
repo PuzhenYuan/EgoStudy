@@ -1,0 +1,13 @@
+data_config: ego_all_eradh_robocasa_joint_3cam256
+batch_size: 24
+gradient_accumulation_steps: 1
+max_steps: 20000
+eval_every: 500
+eval_denoise_validation: false
+eval_holdout_every: 2000
+save_every: 5000
+num_eval_batch_per_device: 5
+eval_timeout_seconds: 43200
+eval_batch_size: 1
+eval_max_samples_per_domain: null
+eval_video_counts: {ego: 6, era_dh: 2, robocasa: 2}

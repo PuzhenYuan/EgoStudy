@@ -1,0 +1,37 @@
+family_roots:
+  egodex: ${oc.env:DATASET_DIR,../dataset}/egodex_split_lerobot
+  robocasa: ${oc.env:DATASET_DIR,../dataset}/robocasa_gr1_split_lerobot
+ego_fraction: 1.0
+scale_unit: episodes
+family_probabilities: null
+stats_dir: ${oc.env:DATASET_DIR,../dataset}/.stats
+stats_cache_dir: ${oc.env:DATASET_DIR,../dataset}/.stats/bundles
+stats_scope: all_episodes
+stats_seed: 42
+stats_episode_fraction: 0.01
+denoise_fraction: 0.001
+norm_mode: min/max
+use_stepwise_action_norm: false
+max_episodes_per_dataset: null
+image_aug:
+  enabled: true
+  shared_color: {brightness: 0.3, contrast: 0.4, saturation: 0.5, hue: 0.02, p: 1.0}
+  vla_geometry:
+    crop_height_fraction: 0.95
+    crop_width_fraction: 0.95
+    resize_back: true
+    rotation_degrees: [-5.0, 5.0]
+    apply_to_wrist: false
+train:
+  num_frames: 33
+  global_sample_stride: 1
+  future_action_offset: 1
+  uniform_random_sampling: false
+  uniform_start_sampling: false
+  uniform_temporal_sampling: true
+  state_dropout_prob: 0.0
+  val_set_proportion: 0.01
+  holdout_manifest: auto
+  action_stats_path: null
+val:
+  action_stats_path: ${data.train.action_stats_path}
