@@ -46,12 +46,9 @@ If you find our work helpful, please leave us a star and cite our paper. Thank y
 
 ```bibtex
 @article{yuan2026egostudy,
-  title={{EgoStudy}: How Does Scaling Egocentric Data Affect {VLA} and {WAM} Pretraining?},
-  author={Yuan, Puzhen and Guo, Yanjiang and Liu, Yichen and Zhu, Xiang and
-          Lu, Qingzhou and Liu, Chenxin and Ban, Tun and Yan, Haodong and
-          Zhong, Zhide and Chen, Jianyu},
+  title={EgoStudy: How Does Scaling Egocentric Data Affect VLA and WAM Pretraining?},
+  author={Yuan, Puzhen and Guo, Yanjiang and Liu, Yichen and Zhu, Xiang and Lu, Qingzhou and Liu, Chenxin and Ban, Tun and Yan, Haodong and Zhong, Zhide and Chen, Jianyu},
   journal={arXiv preprint arXiv:2611.30490},
-  year={2026},
-  url={https://arxiv.org/abs/2611.30490}
+  year={2026}
 }
 ```
