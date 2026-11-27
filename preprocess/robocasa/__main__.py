@@ -163,8 +163,7 @@ def main():
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
     assets = {"robocasa": args.robocasa.resolve(), "robosuite": args.robosuite.resolve()}
-    annotator = Annotator(args.caption_cache)
-    with new_dataset(args.output, "fourier_gr1") as writer:
+    with Annotator(args.caption_cache) as annotator, new_dataset(args.output, "fourier_gr1") as writer:
         for path in args.hdf5:
             with h5py.File(path) as h5:
                 data = h5["data"]

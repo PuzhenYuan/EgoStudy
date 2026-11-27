@@ -2,7 +2,7 @@
 
 Run these commands in Bash from the repository root on Linux. Each converter writes all demonstrations from the selected task to `dataset/` in LeRobot v2.1 format, with RGB video, camera calibration, hand poses and language annotations. Both trainers read this directory by default. To train on a copy stored elsewhere, set `DATASET_DIR` in your training shell.
 
-## Environment and caption model
+## Environment and caption API
 
 ```bash
 conda create -n egostudy-data python=3.10 -y
@@ -12,26 +12,15 @@ export RAW_DIR="$PWD/raw"
 mkdir -p "$RAW_DIR"
 ```
 
-Both converters use a vision-language model to describe the action and the motion of the main camera. They cache annotations in `dataset/.captions/`.
-
-To use EasyRouter, enter your API key in the shell that will run the converter. You can select a vision model available to your account with `CAPTION_MODEL`. [EasyRouter quick start](https://docs.easyrouter.io/zh/docs/guide/quick-start)
+Both converters send timestamped frames to a vision API to describe the action and the motion of the main camera. Use an endpoint that accepts multimodal Chat Completions requests and a bearer API key. Enter its base URL, including any version path. If the service requires a model or deployment ID, include `?model=YOUR_MODEL_ID` in the base URL. The converter sends that ID in the request body.
 
 ```bash
+read -rp 'Caption API base URL: ' CAPTION_BASE_URL
 read -rsp 'Caption API key: ' CAPTION_API_KEY && echo
-export CAPTION_API_KEY
-export CAPTION_PROVIDER=easyrouter
+export CAPTION_BASE_URL CAPTION_API_KEY
 ```
 
-To use Volcengine Ark, set `CAPTION_PROVIDER=ark`, enter your Ark key as `CAPTION_API_KEY`, and set `CAPTION_MODEL` to your vision endpoint or model ID.
-
-For on-device inference, install PyTorch and Transformers in this environment and point `CAPTION_LOCAL_MODEL` at a Qwen3-VL-Instruct checkpoint. This option runs on an NVIDIA GPU and takes precedence over the API settings.
-
-```bash
-python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
-python -m pip install transformers==4.57.1 accelerate
-hf download Qwen/Qwen3-VL-4B-Instruct --local-dir weights/Qwen3-VL-4B-Instruct
-export CAPTION_LOCAL_MODEL="$PWD/weights/Qwen3-VL-4B-Instruct"
-```
+Validated annotations are cached under `dataset/.captions/` and reused when you rerun a conversion.
 
 ## EgoDex
 

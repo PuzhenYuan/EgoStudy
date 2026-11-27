@@ -137,8 +137,7 @@ def main():
     if not files:
         parser.error(f"No HDF5 recordings in {args.input}")
     target = args.output or DATASET / "egodex_split_lerobot" / args.input.resolve().name
-    annotator = Annotator(args.caption_cache)
-    with new_dataset(target, "human_hand") as writer:
+    with Annotator(args.caption_cache) as annotator, new_dataset(target, "human_hand") as writer:
         for path in files[: args.limit]:
             convert_recording(path, writer, annotator)
 
