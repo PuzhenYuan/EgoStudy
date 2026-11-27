@@ -9,8 +9,8 @@ import h5py
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
 
-from .caption import CAMERA_PROMPT, Annotator, caption
-from .lerobot import DATASET, FPS, MAIN, columns, new_dataset, pose12
+from ..caption import CAMERA_PROMPT, Annotator, caption
+from ..lerobot import DATASET, FPS, MAIN, columns, new_dataset, pose12
 
 TIPS = ("ThumbTip", "IndexFingerTip", "MiddleFingerTip", "RingFingerTip", "LittleFingerTip")
 WIDTH, HEIGHT = 448, 256
@@ -122,7 +122,7 @@ def convert_recording(path, writer, annotator):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="python -m preprocess.egodex", description=__doc__)
     parser.add_argument("input", type=Path, help="A task directory such as basic_pick_place")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--limit", type=int, help="Maximum number of source recordings")
@@ -140,7 +140,3 @@ def main():
     with Annotator(args.caption_cache) as annotator, new_dataset(target, "human_hand") as writer:
         for path in files[: args.limit]:
             convert_recording(path, writer, annotator)
-
-
-if __name__ == "__main__":
-    main()

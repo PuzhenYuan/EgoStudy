@@ -22,7 +22,9 @@ The released pretraining example pairs human pick-and-place recordings from EgoD
 
 ```text
 EgoStudy/
-├── preprocess/      # EgoDex and RoboCasa GR1 converters
+├── preprocess/      # Shared captioning and LeRobot utilities
+│   ├── egodex/      # EgoDex converter
+│   └── robocasa/    # RoboCasa GR1 converter
 ├── vla/             # Vision-language-action pretraining
 ├── wam/             # World-action pretraining
 ├── dataset/         # Created by the converters
