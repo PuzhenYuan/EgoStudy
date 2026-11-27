@@ -38,7 +38,7 @@ mkdir -p "$(dirname "$ACTION_INIT")"
     fi
 ) 9>"${ACTION_INIT}.lock"
 # Use one timestamp across all ranks, including slow weight loads and preprocessing.
-run_dir="${OUTPUT_DIR:-$PWD/../runs/kpwam/$(date -u +%Y%m%dT%H%M%S)-$$}"
+run_dir="${OUTPUT_DIR:-$PWD/../runs/wam/$(date -u +%Y%m%dT%H%M%S)-$$}"
 args=("model=$backbone" "batch_size=${BATCH_SIZE:-3}"
       "gradient_accumulation_steps=${GRADIENT_ACCUMULATION_STEPS:-8}" "output_dir=$run_dir"
       "data.ego_fraction=${EGO_FRACTION:-1}" "data.scale_unit=${SCALE_UNIT:-duration}" "$@")

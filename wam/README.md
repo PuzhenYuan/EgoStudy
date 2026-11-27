@@ -10,7 +10,7 @@ Run the commands below from the repository root. The default launch uses eight N
 conda create -n egostudy-wam python=3.10 -y
 conda activate egostudy-wam
 python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
-python -m pip install -e kpwam
+python -m pip install -e wam
 ```
 
 ## Download the Wan checkpoint
@@ -26,7 +26,7 @@ If you already have the checkpoint, set `WAN21_DIR` to its absolute path. [Wan2.
 Start joint training with the default `ego_all` configuration. On first launch, the script initializes the action expert from the Wan checkpoint and encodes the dataset captions before training starts.
 
 ```bash
-bash kpwam/train.sh
+bash wam/train.sh
 ```
 
-Training writes checkpoints under `runs/kpwam/`. [Training configuration](configs/task/ego_all_eradh_robocasa_joint_3cam256_1e-4.yaml)
+Training writes checkpoints under `runs/wam/`. [Training configuration](configs/task/ego_all_eradh_robocasa_joint_3cam256_1e-4.yaml)

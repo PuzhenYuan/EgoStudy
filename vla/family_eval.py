@@ -11,8 +11,8 @@ import torch
 import torch.distributed as dist
 from tqdm import tqdm
 
-from kpvla.data.family_dataset import FamilyDataset, stable_seed
-from kpvla.data.family_stats import atomic_json
+from vla.data.family_dataset import FamilyDataset, stable_seed
+from vla.data.family_stats import atomic_json
 from .evaluation_utils import predict_both, save_video
 
 DOMAINS = ("ego", "era_dh", "robocasa")

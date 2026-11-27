@@ -16,7 +16,7 @@ eval_num_inference_steps: 10
 eval_video_fps: 32
 mixed_precision: bf16
 override_instruction: null
-output_dir: ../runs/kpvla
+output_dir: ../runs/vla
 resume: null
 save_final: true
 wandb: {enabled: false, mode: offline, project: egostudy, name: null}

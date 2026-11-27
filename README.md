@@ -11,14 +11,14 @@ EgoStudy studies how the scale and diversity of first-person human demonstration
 | Directory | Contents | Start here |
 | --- | --- | --- |
 | [preprocess](preprocess/) | Convert raw demonstrations to calibrated, captioned, 20 Hz LeRobot episodes. | [Download data and convert a task](preprocess/README.md) |
-| [kpvla](kpvla/) | Pretrain a Qwen3-VL model with a flow-matching action head. | [Install, download weights and train](kpvla/README.md) |
-| [kpwam](kpwam/) | Pretrain a Wan image-to-video model jointly on future video and actions. | [Install, download weights and train](kpwam/README.md) |
+| [vla](vla/) | Pretrain a Qwen3-VL model with a flow-matching action head. | [Install, download weights and train](vla/README.md) |
+| [wam](wam/) | Pretrain a Wan image-to-video model jointly on future video and actions. | [Install, download weights and train](wam/README.md) |
 
 ```text
 EgoStudy/
 ├── preprocess/      # EgoDex and RoboCasa GR1 converters
-├── kpvla/           # Vision-language-action pretraining
-├── kpwam/           # World-action pretraining
+├── vla/             # Vision-language-action pretraining
+├── wam/             # World-action pretraining
 ├── dataset/         # Created by the converters
 ├── weights/         # Downloaded backbone weights
 └── runs/            # Training outputs and checkpoints

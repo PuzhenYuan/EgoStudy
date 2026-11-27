@@ -21,7 +21,7 @@ def main():
     accelerator = OmegaConf.load(here / "accelerate_configs/accelerate_zero1_ds.yaml")
     deepspeed = json.loads((here / "ds_configs/ds_zero1_config.json").read_text())
     deepspeed["zero_optimization"]["stage"] = args.zero_stage
-    with TemporaryDirectory(prefix="kpwam-launch-") as directory:
+    with TemporaryDirectory(prefix="wam-launch-") as directory:
         root = Path(directory)
         (root / "deepspeed.json").write_text(json.dumps(deepspeed))
         accelerator.deepspeed_config.deepspeed_config_file = str(root / "deepspeed.json")

@@ -8,7 +8,7 @@ import numpy as np
 import torch
 from PIL import Image, ImageDraw
 
-from kpvla.data.geometry import decode, unpack, mv
+from vla.data.geometry import decode, unpack, mv
 
 
 def overlay(image, positions, rotations, camera, intrinsics, valid=None):

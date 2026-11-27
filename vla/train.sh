@@ -11,8 +11,8 @@ export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
 gpus="${GPUS:-8}"
 args=("batch_size=${BATCH_SIZE:-24}" "gradient_accumulation_steps=${GRADIENT_ACCUMULATION_STEPS:-1}"
       "data.ego_fraction=${EGO_FRACTION:-1}" "data.scale_unit=${SCALE_UNIT:-duration}" "$@")
-python -m kpvla.train --prepare-stats "${args[@]}"
+python -m vla.train --prepare-stats "${args[@]}"
 if [[ "$gpus" == 1 ]]; then
-    exec python -m kpvla.train "${args[@]}"
+    exec python -m vla.train "${args[@]}"
 fi
-exec accelerate launch --config_file accelerate.yaml --num_processes "$gpus" -m kpvla.train "${args[@]}"
+exec accelerate launch --config_file accelerate.yaml --num_processes "$gpus" -m vla.train "${args[@]}"

@@ -10,7 +10,7 @@ Run the commands below from the repository root. The default launch uses eight N
 conda create -n egostudy-vla python=3.10 -y
 conda activate egostudy-vla
 python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
-python -m pip install -r kpvla/requirements.txt
+python -m pip install -r vla/requirements.txt
 ```
 
 ## Download the Qwen checkpoint
@@ -26,10 +26,10 @@ If you already have the checkpoint, set `QWEN_DIR` to its absolute path. [Qwen3-
 Start training with the default `ego_all` configuration.
 
 ```bash
-bash kpvla/train.sh
+bash vla/train.sh
 ```
 
-Training writes checkpoints under `runs/kpvla/`. [Training configuration](configs/task/ego_all_eradh_robocasa_joint_3cam256_1e-4.yaml)
+Training writes checkpoints under `runs/vla/`. [Training configuration](configs/task/ego_all_eradh_robocasa_joint_3cam256_1e-4.yaml)
 
 ## Code attribution
 
