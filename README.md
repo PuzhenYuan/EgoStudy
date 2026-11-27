@@ -24,13 +24,17 @@ EgoStudy/
 └── runs/            # Training outputs and checkpoints
 ```
 
-Start with the converters, then follow either training guide. The two trainers use the same episode layout, evaluation splits and normalization statistics. The example includes two data sources. The paper's full mixture also includes additional egocentric sources and real robot demonstrations. [Adding a dataset](preprocess/README.md#adding-a-dataset)
+Please start with the converters, then follow either training guide. The two trainers use the same episode layout, evaluation splits and normalization statistics. The example includes two data sources. The paper's full mixture also includes additional egocentric sources and real robot demonstrations.
+
+Some of the datasets used in our study are difficult to redistribute, so this release includes our main training code and the preprocessing scripts for EgoDex and RoboCasa. To see clearer human-to-robot transfer effects or reproduce results reported in other papers, use a similar pipeline to prepare additional datasets with hand pose annotations across a range of tasks and scenes. (Data diversity really matters!) [Adding a dataset](preprocess/README.md#adding-a-dataset)
 
 ## Acknowledgement
 
 We thank the [FastWAM](https://github.com/yuantianyuan01/FastWAM) and [starVLA](https://github.com/starVLA/starVLA) teams for open-sourcing their training code.
 
 ## Citation
+
+If you find our work helpful, please leave us a star and cite our paper. Thank you!
 
 ```bibtex
 @article{yuan2026egostudy,
