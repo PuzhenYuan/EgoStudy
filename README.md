@@ -4,7 +4,13 @@
 
 ![EgoStudy teaser showing the human-to-robot transfer study and scaling results](assets/teaser.png)
 
-EgoStudy studies how the scale and diversity of first-person human demonstrations affect dexterous robot learning. Both models predict wrist motion and fingertip poses in the same 108-dimensional action space. The released example pairs human pick-and-place recordings from EgoDex with simulated Fourier GR1 demonstrations from RoboCasa.
+EgoStudy studies how the scale of ego-centric human demonstrations affect dexterous robot foundation model pretraining, including three main questions:
+
+- Which data processing and pretraining choices most effectively exploit egocentric data?
+- Which components of robot action prediction benefit most from scaling these data?
+- How do egocentric scaling effects differ between VLAs and WAMs?
+
+The released pretraining example pairs human pick-and-place recordings from EgoDex with simulated Fourier GR1 demonstrations from RoboCasa.
 
 ## Code
 
