@@ -1,12 +1,14 @@
 """Visual annotation from ordered video frames using a multimodal language model."""
 
 import base64
+import fcntl
 import hashlib
 import io
 import json
 import os
 import tempfile
 import time
+from contextlib import nullcontext
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
@@ -33,7 +35,7 @@ def caption(item, subject):
 
 
 class Annotator:
-    def __init__(self, cache):
+    def __init__(self, cache, request_slots=None):
         base_url = os.getenv("CAPTION_BASE_URL", "").strip()
         api_key = os.getenv("CAPTION_API_KEY", "").strip()
         if not base_url or not api_key:
@@ -52,6 +54,7 @@ class Annotator:
         self.chat_url = url._replace(path=path + "/chat/completions").geturl()
         self.cache = Path(cache)
         self.cache.mkdir(parents=True, exist_ok=True)
+        self.request_slots = request_slots if request_slots is not None else nullcontext()
         self.client = httpx.Client(headers={"Authorization": f"Bearer {api_key}"}, timeout=180)
 
     def __enter__(self):
@@ -71,7 +74,8 @@ class Annotator:
         payload = {"messages": [{"role": "user", "content": parts}]}
         if self.model is not None:
             payload["model"] = self.model
-        response = self.client.post(self.chat_url, json=payload)
+        with self.request_slots:
+            response = self.client.post(self.chat_url, json=payload)
         response.raise_for_status()
         choices = response.json().get("choices")
         if not choices:
@@ -100,6 +104,17 @@ class Annotator:
         target = self.cache / (digest + ".json")
         if target.exists():
             return validate(json.loads(target.read_text()))
+        # The same clip can occur in two recordings. Share its first validated
+        # response across processes, using a bounded number of lock files.
+        locks = self.cache / ".locks"
+        locks.mkdir(exist_ok=True)
+        with (locks / digest[:3]).open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if target.exists():
+                return validate(json.loads(target.read_text()))
+            return self._infer_uncached(content, validate, target)
+
+    def _infer_uncached(self, content, validate, target):
         for attempt in range(4):
             try:
                 raw = self._remote_answer(content)

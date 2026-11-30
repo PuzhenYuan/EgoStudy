@@ -20,7 +20,9 @@ read -rsp 'Caption API key: ' CAPTION_API_KEY && echo
 export CAPTION_BASE_URL CAPTION_API_KEY
 ```
 
-Validated annotations are cached under `dataset/.captions/` and reused when you rerun a conversion.
+Workers and reruns reuse validated annotations from `dataset/.captions/` when the input images, prompt and API settings match. Both converters use up to 32 processes by default. Each process handles one EgoDex recording or one RoboCasa demonstration at a time. Change `--workers` to fit your machine, or use `--workers 1` for serial conversion.
+
+Use `--caption-workers` to match your API's concurrency limit. EgoDex allows up to 8 requests at once by default. RoboCasa allows one request per active worker, up to 64.
 
 ## EgoDex
 
@@ -30,7 +32,7 @@ Apple distributes `basic_pick_place` in training Part 2. Keep the matching `.hdf
 curl -fL --retry 3 https://ml-site.cdn-apple.com/datasets/egodex/part2.zip -o "$RAW_DIR/part2.zip"
 unzip -q "$RAW_DIR/part2.zip" '*basic_pick_place/*' -d "$RAW_DIR/egodex"
 TASK_DIR=$(find "$RAW_DIR/egodex" -type d -name basic_pick_place -print -quit)
-python -m preprocess.egodex "$TASK_DIR"
+python -m preprocess.egodex "$TASK_DIR" --workers 32
 ```
 
 The converter splits each recording into manipulation segments, captions the action and camera motion, and synchronizes video with the wrist and fingertip poses at 20 Hz. It writes `dataset/egodex_split_lerobot/basic_pick_place/`. To convert another EgoDex task, pass its directory of paired files to the same command.
@@ -57,11 +59,12 @@ python -m pip install -e "$RAW_DIR/simulator/robosuite" -e "$RAW_DIR/simulator/t
 (cd "$RAW_DIR/simulator/tabletop" && python robocasa/scripts/download_tabletop_assets.py -y)
 ```
 
-Convert the demonstrations using the asset directories from that installation.
+Convert the demonstrations using the asset directories from that installation. If you have multiple rendering GPUs, add `--gpus 0 1` to distribute workers across those EGL devices.
 
 ```bash
 export MUJOCO_GL=egl
 python -m preprocess.robocasa "$RAW_DIR/gr1/HDF5/$TASK.hdf5" \
+    --workers 32 \
     --robocasa "$RAW_DIR/simulator/tabletop/robocasa" \
     --robosuite "$RAW_DIR/simulator/robosuite/robosuite"
 ```
@@ -74,7 +77,7 @@ For tasks that end by closing a drawer, cabinet or microwave, the converter sepa
 
 1. Align the main camera video, camera calibration and hand poses at 20 Hz. Include synchronized wrist views when available. Split recordings around complete actions and caption the manipulation and camera motion in each clip.
 2. Express the camera, wrists and fingertips in a shared world frame. Record the left hand first, then the right, with each wrist followed by the thumb through the little finger. Mark missing hands with `observation.state.hand_valid`. The EgoDex converter shows how to arrange the poses and camera intrinsics. [EgoDex converter](egodex/convert.py)
-3. Write each clip with `new_dataset` and `DatasetWriter.append`. The writer packages the videos, poses and captions into the LeRobot layout both trainers expect. [Episode writer](lerobot.py)
+3. Have your per-recording converter call `writer.append` for each clip. Open the destination with `new_dataset`, then pass the ordered source list, converter and writer to `convert_sources` to process recordings in parallel. [Episode writer](lerobot.py) · [Process pool](parallel.py)
 4. Add the same family name and root directory to `family_roots` in both trainers. The root can point to one dataset or to a directory with one dataset per task. For a new robot family, add its name and automatic sampling share to `AUTO_ROBOT_SHARES` in the [shared episode loader](episodes.py).
 5. Set the training mixture in `family_probabilities`. The example samples EgoDex 75% of the time and RoboCasa 25%. For a different mixture, set the shares to sum to one or use `null` for automatic weighting. [VLA data configuration](../vla/configs/data/ego_all_robocasa_joint_3cam256.yaml) · [WAM data configuration](../wam/configs/data/ego_all_robocasa_joint_3cam256.yaml)
 

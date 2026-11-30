@@ -3,6 +3,7 @@
 import json
 import os
 from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -73,6 +74,41 @@ def write_video(path, frames):
     }
 
 
+@dataclass
+class EncodedVideo:
+    """An encoded camera view and the statistics of its original RGB frames."""
+
+    path: Path
+    feature: dict
+    stats: dict
+
+    def __len__(self):
+        return self.stats["count"][0]
+
+    @classmethod
+    def encode(cls, path, frames):
+        feature = write_video(path, frames)
+        n = len(frames)
+        # Sample RGB pixels at the same spatial and temporal strides in both conversion modes.
+        pixels = np.asarray(frames[:: max(1, n // 32)])[:, ::8, ::8].reshape(-1, 3) / 255
+        image_stats = statistics(pixels)
+        stats = {
+            k: np.asarray(v).reshape(3, 1, 1).tolist() for k, v in image_stats.items() if k != "count"
+        } | {"count": [n]}
+        return cls(path, feature, stats)
+
+
+def validate_clip(values, views, caption, source):
+    n = len(values["action"])
+    if (
+        not n
+        or not caption
+        or MAIN not in views
+        or any(len(x) != n for x in (*values.values(), *views.values()))
+    ):
+        raise ValueError(f"Empty or unsynchronized clip {source}")
+
+
 class DatasetWriter:
     def __init__(self, root, robot_type, stack):
         self.root, self.robot_type = root, robot_type
@@ -84,14 +120,8 @@ class DatasetWriter:
         self.stats = stack.enter_context((meta / "episodes_stats.jsonl").open("w"))
 
     def append(self, values, views, caption, source):
+        validate_clip(values, views, caption, source)
         n = len(values["action"])
-        if (
-            not n
-            or not caption
-            or MAIN not in views
-            or any(len(x) != n for x in (*values.values(), *views.values()))
-        ):
-            raise ValueError(f"Empty or unsynchronized clip {source}")
         ep = self.episode
         task = self.tasks.setdefault(caption, len(self.tasks))
         values = dict(
@@ -115,14 +145,14 @@ class DatasetWriter:
             else:
                 table[name] = pa.FixedSizeListArray.from_arrays(pa.array(data.reshape(-1)), shape[0])
             stats[name] = statistics(data)
-        for key, images in views.items():
-            features[key] = write_video(self.root / VIDEO_PATH.format(**fmt, video_key=key), images)
-            # Channel statistics at RGB scale [0,1], shaped (3,1,1) as in LeRobot.
-            pixels = np.asarray(images)[:: max(1, n // 32), ::8, ::8].reshape(-1, 3) / 255
-            image_stats = statistics(pixels)
-            stats[key] = {
-                k: np.asarray(v).reshape(3, 1, 1).tolist() for k, v in image_stats.items() if k != "count"
-            } | {"count": [n]}
+        for key, view in views.items():
+            path = self.root / VIDEO_PATH.format(**fmt, video_key=key)
+            if isinstance(view, EncodedVideo):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                view.path.replace(path)
+            else:
+                view = EncodedVideo.encode(path, view)
+            features[key], stats[key] = view.feature, view.stats
         if self.features and self.features != features:
             raise ValueError("Episodes in one dataset must share a feature schema")
         self.features = features

@@ -9,8 +9,9 @@ import h5py
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
 
-from ..caption import CAMERA_PROMPT, Annotator, caption
+from ..caption import CAMERA_PROMPT, caption
 from ..lerobot import DATASET, FPS, MAIN, columns, new_dataset, pose12
+from ..parallel import add_worker_arguments, convert_sources
 
 TIPS = ("ThumbTip", "IndexFingerTip", "MiddleFingerTip", "RingFingerTip", "LittleFingerTip")
 WIDTH, HEIGHT = 448, 256
@@ -127,6 +128,7 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--limit", type=int, help="Maximum number of source recordings")
     parser.add_argument("--caption-cache", type=Path, default=DATASET / ".captions")
+    add_worker_arguments(parser, caption_workers=8)
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
@@ -137,6 +139,12 @@ def main():
     if not files:
         parser.error(f"No HDF5 recordings in {args.input}")
     target = args.output or DATASET / "egodex_split_lerobot" / args.input.resolve().name
-    with Annotator(args.caption_cache) as annotator, new_dataset(target, "human_hand") as writer:
-        for path in files[: args.limit]:
-            convert_recording(path, writer, annotator)
+    with new_dataset(target, "human_hand") as writer:
+        convert_sources(
+            files[: args.limit],
+            convert_recording,
+            writer,
+            args.caption_cache,
+            workers=args.workers,
+            caption_workers=args.caption_workers,
+        )
